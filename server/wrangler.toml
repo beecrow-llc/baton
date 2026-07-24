@@ -1,0 +1,16 @@
+name = "baton"
+main = "src/index.ts"
+compatibility_date = "2026-06-01"
+compatibility_flags = ["nodejs_compat"]
+# Your Cloudflare account id — `bunx wrangler whoami` shows it.
+account_id = "<your-cloudflare-account-id>"
+workers_dev = true
+
+[[d1_databases]]
+binding = "DB"
+database_name = "baton-db"
+# From `bunx wrangler d1 create baton-db`.
+database_id = "<your-d1-database-id>"
+
+[triggers]
+crons = ["0 4 * * *"]

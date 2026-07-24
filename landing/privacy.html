@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Baton — Privacy Policy</title>
+    <meta name="description" content="How Baton handles your data: it doesn't. Baton is self-hosted; your data flows only through infrastructure you own." />
+    <meta name="theme-color" content="#0b0a1a" />
+    <link rel="icon" href="/icon.png" />
+    <style>
+      :root {
+        --bg: #0b0a1a;
+        --bg2: #12102a;
+        --card: #17153099;
+        --line: #2a2748;
+        --text: #ece9ff;
+        --muted: #a49fce;
+        --accent2: #b18bff;
+      }
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      body {
+        font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+        background: linear-gradient(180deg, var(--bg) 0%, var(--bg2) 100%);
+        color: var(--text);
+        line-height: 1.6;
+        -webkit-font-smoothing: antialiased;
+        min-height: 100vh;
+      }
+      .wrap {
+        max-width: 720px;
+        margin: 0 auto;
+        padding: 56px 24px 80px;
+      }
+      a {
+        color: var(--accent2);
+        text-decoration: none;
+      }
+      h1 {
+        font-size: clamp(28px, 6vw, 40px);
+        letter-spacing: -0.02em;
+        margin-bottom: 6px;
+      }
+      .updated {
+        color: var(--muted);
+        font-size: 14px;
+        margin-bottom: 32px;
+      }
+      h2 {
+        font-size: 20px;
+        margin: 28px 0 8px;
+      }
+      p,
+      li {
+        color: var(--text);
+        font-size: 15.5px;
+        margin-bottom: 10px;
+      }
+      ul {
+        padding-left: 22px;
+      }
+      .card {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        padding: 20px 24px;
+        margin-top: 8px;
+      }
+      code {
+        font-family: "SF Mono", ui-monospace, Menlo, monospace;
+        background: #0006;
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        padding: 1px 6px;
+        font-size: 13.5px;
+        color: #d9d3ff;
+      }
+      footer {
+        color: var(--muted);
+        font-size: 13.5px;
+        margin-top: 40px;
+        padding-top: 24px;
+        border-top: 1px solid var(--line);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <h1>Privacy Policy</h1>
+      <p class="updated">Last updated: 8 July 2026</p>
+
+      <p>
+        Baton is a self-hosted companion app for
+        <a href="https://conductor.build">Conductor</a>. You run the relay (a
+        Cloudflare Worker) and the bridge on your own Mac. Your data flows only
+        through infrastructure <strong>you</strong> own and the devices you pair.
+        BeeCrow, the developer, operates no server that receives your content and
+        has no access to it.
+      </p>
+
+      <h2>What Baton handles</h2>
+      <div class="card">
+        <ul>
+          <li>
+            <strong>Session data and chat content</strong> — read from Conductor's
+            local database on your Mac and relayed, through your own Worker, to your
+            paired iPhone. It is not sent to us or to any third party.
+          </li>
+          <li>
+            <strong>Your replies</strong> — sent from the app to your Worker and run
+            on your Mac by your local bridge.
+          </li>
+          <li>
+            <strong>APNs device token</strong> — an anonymous push token issued by
+            Apple, stored on your own relay so it can deliver notifications to your
+            device. It is not linked to your identity and is never shared.
+          </li>
+        </ul>
+      </div>
+
+      <h2>What Baton does not do</h2>
+      <ul>
+        <li>No analytics, telemetry, or usage tracking.</li>
+        <li>No third-party SDKs or advertising.</li>
+        <li>No account, no sign-up, no collection of personal data.</li>
+        <li>No data sold, shared, or transmitted to the developer.</li>
+      </ul>
+
+      <h2>Pairing and security</h2>
+      <p>
+        The app pairs with your relay using a secret only your devices hold. Treat
+        the pairing code like a password. You can unpair at any time in the app's
+        Settings, which clears the stored URL and secret from the device Keychain.
+      </p>
+
+      <h2>App Review demo backend</h2>
+      <p>
+        For Apple's review we provide a temporary demo relay seeded with synthetic
+        sample sessions. It contains no real user data and is separate from any
+        self-hosted deployment.
+      </p>
+
+      <h2>Data deletion</h2>
+      <p>
+        Because Baton stores nothing on our servers, there is nothing for us to
+        delete. To remove your data, unpair in the app and delete the resources you
+        deployed (your Cloudflare Worker and its database, and the bridge on your
+        Mac).
+      </p>
+
+      <h2>Contact</h2>
+      <p>
+        Questions: <a href="https://beecrow.llc">beecrow.llc</a>. Baton is an
+        independent open-source project and is not affiliated with Conductor.
+      </p>
+
+      <footer>
+        <a href="/">← Back to Baton</a>
+      </footer>
+    </div>
+  </body>
+</html>

@@ -1,0 +1,2 @@
+ALTER TABLE workspaces ADD COLUMN pinned_at TEXT;
+ALTER TABLE sessions ADD COLUMN is_hidden INTEGER NOT NULL DEFAULT 0;
