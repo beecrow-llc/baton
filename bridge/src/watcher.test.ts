@@ -57,12 +57,19 @@ type Collected = {
   sessions: SessionSummary[][];
   messages: ChatMessage[][];
   transitions: StatusTransition[];
+  live: { workspaceIds: string[]; sessionIds: string[] }[];
 };
 
 const collectingWatcher = (path: string) => {
   const db = openConductorDb(path);
   cleanups.push(() => db.close());
-  const collected: Collected = { workspaces: [], sessions: [], messages: [], transitions: [] };
+  const collected: Collected = {
+    workspaces: [],
+    sessions: [],
+    messages: [],
+    transitions: [],
+    live: [],
+  };
   const watcher = createWatcher({
     db,
     events: {
@@ -70,6 +77,7 @@ const collectingWatcher = (path: string) => {
       onSessions: (sessions) => collected.sessions.push(sessions),
       onMessages: (messages) => collected.messages.push(messages),
       onTransition: (transition) => collected.transitions.push(transition),
+      onLive: (live) => collected.live.push(live),
     },
   });
   return { watcher, collected };
@@ -148,6 +156,33 @@ describe("watcher", () => {
 
     expect(collected.workspaces).toHaveLength(1);
     expect(collected.sessions).toHaveLength(1);
+    expect(collected.live).toHaveLength(1);
+  });
+
+  test("first tick reports the live ids so the worker can prune", () => {
+    const { path } = createFixtureDb();
+    const { watcher, collected } = collectingWatcher(path);
+
+    watcher.tick();
+
+    expect(collected.live.at(0)).toEqual({ workspaceIds: ["w1"], sessionIds: ["s1"] });
+  });
+
+  // Archiving drops a workspace out of the query entirely, so nothing is "changed"
+  // and the worker would keep the stale row (and its pin) forever.
+  test("archiving a workspace reports the shrunken live ids", () => {
+    const { path, writer } = createFixtureDb();
+    writer.run(
+      "INSERT INTO workspaces (id, repository_id, directory_name, branch, workspace_path) VALUES ('w2', 'r1', 'old', 'old-branch', '/tmp/w2')",
+    );
+    writer.run("INSERT INTO sessions (id, workspace_id, title) VALUES ('s2', 'w2', 'Old work')");
+    const { watcher, collected } = collectingWatcher(path);
+    watcher.tick();
+
+    writer.run("UPDATE workspaces SET state = 'archived' WHERE id = 'w2'");
+    watcher.tick();
+
+    expect(collected.live.at(1)).toEqual({ workspaceIds: ["w1"], sessionIds: ["s1"] });
   });
 
   test("status change emits changed session and transition", () => {

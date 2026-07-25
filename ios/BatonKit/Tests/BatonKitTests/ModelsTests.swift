@@ -86,6 +86,16 @@ final class ModelsTests: XCTestCase {
         XCTAssertNil(BatonQuestionPayload.decode(from: "just a normal reply"))
     }
 
+    func testAwaitsResponseOnlyForActionCards() {
+        let message = { (text: String) in
+            ChatMessage(id: "m1", sessionId: "s1", role: .assistant, text: text, sentAt: "2026-07-03 10:00:00")
+        }
+
+        XCTAssertTrue(message(BatonQuestionPayload.prefix + #"{"questions":[]}"#).awaitsResponse)
+        XCTAssertTrue(message(BatonPlanPayload.prefix + #"{"plan":"x","allowedPrompts":[]}"#).awaitsResponse)
+        XCTAssertFalse(message("Done.").awaitsResponse)
+    }
+
     func testDecodesPlanPayload() throws {
         let json = "{\"plan\":\"Do the thing.\",\"allowedPrompts\":[{\"tool\":\"Bash\",\"prompt\":\"run x\"}]}"
         let text = BatonPlanPayload.prefix + json

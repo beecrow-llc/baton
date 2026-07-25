@@ -62,6 +62,12 @@ public struct ChatMessage: Codable, Identifiable, Sendable, Hashable {
     public let role: MessageRole
     public let text: String
     public let sentAt: String
+
+    /// A card the agent is blocked on — a question to answer or a plan to approve.
+    /// The chat tints these so an idle agent waiting on you is impossible to miss.
+    public var awaitsResponse: Bool {
+        text.hasPrefix(BatonQuestionPayload.prefix) || text.hasPrefix(BatonPlanPayload.prefix)
+    }
 }
 
 public struct OverviewResponse: Codable, Sendable {
