@@ -85,6 +85,20 @@ public struct CommandStatusResponse: Codable, Sendable {
 public struct BatonQuestionOption: Codable, Sendable, Hashable {
     public let label: String
     public let description: String?
+
+    /// The bridge normalizes options to `{label, description}`, but the app on the
+    /// phone is updated far less often than the bridge on the Mac — accept a bare
+    /// string too, so an older payload still renders as options instead of raw JSON.
+    public init(from decoder: Decoder) throws {
+        if let label = try? decoder.singleValueContainer().decode(String.self) {
+            self.label = label
+            description = nil
+            return
+        }
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        label = try container.decode(String.self, forKey: .label)
+        description = try container.decodeIfPresent(String.self, forKey: .description)
+    }
 }
 
 public struct BatonQuestion: Codable, Sendable, Hashable {

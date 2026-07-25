@@ -71,6 +71,17 @@ final class ModelsTests: XCTestCase {
         XCTAssertEqual(payload.questions.first?.options.map(\.label), ["A", "B"])
     }
 
+    func testDecodesQuestionWithStringOptions() throws {
+        let json = #"{"questions":[{"question":"Which platform?","options":["web only","api only"]}]}"#
+        let text = BatonQuestionPayload.prefix + json
+
+        let payload = try XCTUnwrap(BatonQuestionPayload.decode(from: text))
+
+        XCTAssertEqual(payload.questions.first?.options.map(\.label), ["web only", "api only"])
+        XCTAssertNil(payload.questions.first?.options.first?.description)
+        XCTAssertNil(payload.questions.first?.header)
+    }
+
     func testPlainTextIsNotAQuestion() {
         XCTAssertNil(BatonQuestionPayload.decode(from: "just a normal reply"))
     }

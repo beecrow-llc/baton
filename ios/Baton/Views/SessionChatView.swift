@@ -354,7 +354,7 @@ private struct QuestionCard: View {
             Text(question.question)
                 .font(.callout.weight(.medium))
                 .frame(maxWidth: .infinity, alignment: .leading)
-            ForEach(question.options, id: \.label) { option in
+            ForEach(Array(question.options.enumerated()), id: \.offset) { _, option in
                 optionButton(index: index, multiSelect: question.multiSelect ?? false, option: option)
             }
         }
@@ -408,8 +408,10 @@ private struct QuestionCard: View {
                 let labels = question.options
                     .map(\.label)
                     .filter { picks[index]?.contains($0) ?? false }
-                let prefix = question.header.flatMap { $0.isEmpty ? nil : "\($0): " } ?? ""
-                return prefix + labels.joined(separator: ", ")
+                // Conductor's questions carry no header, so fall back to the question
+                // itself — otherwise a multi-question answer is just unlabelled lists.
+                let label = question.header.flatMap { $0.isEmpty ? nil : $0 } ?? question.question
+                return "\(label): \(labels.joined(separator: ", "))"
             }
             .joined(separator: "\n")
         submitted = true
