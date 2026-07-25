@@ -35,7 +35,7 @@ describe("createWorkerClient", () => {
     const { fetchFn, requests } = fakeFetch([ok]);
     const client = createWorkerClient({ config, fetchFn, retryDelayMs: 0 });
 
-    await client.putState({ workspaces: [], sessions: [] });
+    await client.putState({ workspaces: [], sessions: [], live: null });
 
     const request = requests.at(0);
     expect(request?.url).toBe("https://baton.test.workers.dev/api/bridge/state");
@@ -66,7 +66,7 @@ describe("createWorkerClient", () => {
     const client = createWorkerClient({ config, fetchFn, retryDelayMs: 0 });
 
     const error = await client
-      .putState({ workspaces: [], sessions: [] })
+      .putState({ workspaces: [], sessions: [], live: null })
       .catch((thrown: unknown) => thrown);
     expect(String(error)).toMatch(/401/);
     expect(requests).toHaveLength(1);

@@ -7,6 +7,7 @@ import type {
   BridgeEvent,
   ChatMessage,
   CommandResult,
+  LiveIds,
   SessionSummary,
   WorkspaceSummary,
 } from "../types.ts";
@@ -14,9 +15,10 @@ import type {
 export const bridgeRoutes = new Hono<{ Bindings: Bindings }>();
 
 bridgeRoutes.put("/state", async (c) => {
-  const { workspaces, sessions } = await c.req.json<{
+  const { workspaces, sessions, live } = await c.req.json<{
     workspaces: WorkspaceSummary[];
     sessions: SessionSummary[];
+    live?: LiveIds | null;
   }>();
 
   const statements = [
@@ -56,6 +58,22 @@ bridgeRoutes.put("/state", async (c) => {
       ),
     ),
   ];
+
+  // Archiving a workspace makes it vanish from the bridge's query rather than
+  // change, so without pruning the mirror keeps archived workspaces (and their
+  // pins and sessions) forever. An empty list is ignored — never wipe on a
+  // payload that claims nothing is live.
+  if (live !== undefined && live !== null && live.workspaceIds.length > 0) {
+    statements.push(
+      c.env.DB.prepare(
+        "DELETE FROM workspaces WHERE id NOT IN (SELECT value FROM json_each(?))",
+      ).bind(JSON.stringify(live.workspaceIds)),
+      c.env.DB.prepare(
+        "DELETE FROM sessions WHERE id NOT IN (SELECT value FROM json_each(?))",
+      ).bind(JSON.stringify(live.sessionIds)),
+    );
+  }
+
   if (statements.length > 0) await c.env.DB.batch(statements);
 
   return c.json({ ok: true });

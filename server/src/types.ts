@@ -45,6 +45,13 @@ export type ChatMessage = {
   sentAt: string;
 };
 
+// Every workspace and session the bridge can still see, so the mirror can drop
+// the ones it will never hear about again (archiving removes them from its query).
+export type LiveIds = {
+  workspaceIds: string[];
+  sessionIds: string[];
+};
+
 export type BridgeEvent = {
   type: "session_status";
   sessionId: string;

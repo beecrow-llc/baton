@@ -163,15 +163,24 @@ struct MessageBubble: View {
                 .background(background)
                 .foregroundStyle(message.role == .user ? .white : .primary)
                 .clipShape(RoundedRectangle(cornerRadius: 14))
+                .overlay {
+                    if message.awaitsResponse {
+                        RoundedRectangle(cornerRadius: 14)
+                            .stroke(Color.yellow.opacity(0.55), lineWidth: 1)
+                    }
+                }
             if message.role != .user { Spacer(minLength: 40) }
         }
     }
 
     private var background: Color {
+        // A muted yellow marks the bubbles the agent is waiting on, so a stalled
+        // session stands out while scrolling past ordinary replies.
+        if message.awaitsResponse { return .yellow.opacity(0.22) }
         switch message.role {
-        case .user: .blue
-        case .assistant: Color(.secondarySystemBackground)
-        case .system: .red.opacity(0.12)
+        case .user: return .blue
+        case .assistant: return Color(.secondarySystemBackground)
+        case .system: return .red.opacity(0.12)
         }
     }
 }
@@ -307,12 +316,6 @@ private struct PlanCard: View {
                 .padding(.top, 2)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(12)
-        .background(Color.orange.opacity(0.10))
-        .overlay(
-            RoundedRectangle(cornerRadius: 12).stroke(Color.orange.opacity(0.35), lineWidth: 1)
-        )
-        .clipShape(RoundedRectangle(cornerRadius: 12))
     }
 }
 
@@ -354,7 +357,7 @@ private struct QuestionCard: View {
             Text(question.question)
                 .font(.callout.weight(.medium))
                 .frame(maxWidth: .infinity, alignment: .leading)
-            ForEach(question.options, id: \.label) { option in
+            ForEach(Array(question.options.enumerated()), id: \.offset) { _, option in
                 optionButton(index: index, multiSelect: question.multiSelect ?? false, option: option)
             }
         }
@@ -408,8 +411,10 @@ private struct QuestionCard: View {
                 let labels = question.options
                     .map(\.label)
                     .filter { picks[index]?.contains($0) ?? false }
-                let prefix = question.header.flatMap { $0.isEmpty ? nil : "\($0): " } ?? ""
-                return prefix + labels.joined(separator: ", ")
+                // Conductor's questions carry no header, so fall back to the question
+                // itself — otherwise a multi-question answer is just unlabelled lists.
+                let label = question.header.flatMap { $0.isEmpty ? nil : $0 } ?? question.question
+                return "\(label): \(labels.joined(separator: ", "))"
             }
             .joined(separator: "\n")
         submitted = true

@@ -57,6 +57,66 @@ describe("distill AskUserQuestion", () => {
     );
     expect(result?.text.startsWith(QUESTION_PREFIX)).toBe(true);
   });
+
+  // Conductor asks through its own MCP server, so the tool arrives namespaced and
+  // its options are plain strings with no header — the shape the app actually meets.
+  const conductorQuestionBlock = (questions: unknown[]) => ({
+    type: "tool_use",
+    id: "toolu_3",
+    name: "mcp__conductor__AskUserQuestion",
+    input: { questions },
+  });
+
+  test("normalizes the Conductor MCP shape (namespaced tool, string options)", () => {
+    const content = assistantEnvelope([
+      conductorQuestionBlock([
+        {
+          question: "Confirm the platform for the pack.",
+          options: ["multi (domain + api + web + widget)", "api only"],
+        },
+      ]),
+    ]);
+    const result = distill(row({ content }));
+    expect(result?.text.startsWith(QUESTION_PREFIX)).toBe(true);
+    const payload = JSON.parse(result!.text.slice(QUESTION_PREFIX.length)) as unknown;
+    expect(payload).toEqual({
+      questions: [
+        {
+          question: "Confirm the platform for the pack.",
+          multiSelect: false,
+          options: [{ label: "multi (domain + api + web + widget)" }, { label: "api only" }],
+        },
+      ],
+    });
+  });
+
+  test("keeps multiSelect and object options with descriptions", () => {
+    const content = assistantEnvelope([
+      conductorQuestionBlock([
+        { question: "Which areas?", multiSelect: true, options: ["Evaluation", "Lifecycle"] },
+        {
+          question: "Deploy now?",
+          header: "Deploy",
+          options: [{ label: "Yes", description: "ships to prod" }],
+        },
+      ]),
+    ]);
+    const payload = JSON.parse(distill(row({ content }))!.text.slice(QUESTION_PREFIX.length)) as {
+      questions: { header?: string; multiSelect: boolean; options: unknown[] }[];
+    };
+    expect(payload.questions[0]?.multiSelect).toBe(true);
+    expect(payload.questions[0]?.header).toBeUndefined();
+    expect(payload.questions[1]?.header).toBe("Deploy");
+    expect(payload.questions[1]?.options).toEqual([{ label: "Yes", description: "ships to prod" }]);
+  });
+
+  test("falls back to text when every question is unusable", () => {
+    const content = assistantEnvelope([
+      conductorQuestionBlock([{ question: "Which one?", options: [] }]),
+      { type: "text", text: "Done." },
+    ]);
+    expect(distill(row({ content }))?.text).toBe("Done.");
+  });
 });
 
 describe("distill ExitPlanMode", () => {

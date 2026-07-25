@@ -10,7 +10,7 @@ import type {
   StatusTransition,
   WorkspaceSummary,
 } from "./types";
-import { createWatcher, type WatcherEvents } from "./watcher";
+import { createWatcher, type LiveIds, type WatcherEvents } from "./watcher";
 import { createWorkerClient } from "./worker-client";
 
 const BACKFILL_SESSIONS = 30;
@@ -82,6 +82,9 @@ const logEvents: WatcherEvents = {
         `${transition.from} → ${transition.to}`,
     );
   },
+  onLive: (live) => {
+    console.log(`[live] ${live.workspaceIds.length} workspaces, ${live.sessionIds.length} sessions`);
+  },
 };
 
 const runDry = (): void => {
@@ -115,6 +118,7 @@ const runSync = async (): Promise<void> => {
   const pendingSessions = new Map<string, SessionSummary>();
   let pendingMessages: ChatMessage[] = [];
   let pendingTransitions: StatusTransition[] = [];
+  let pendingLive: LiveIds | null = null;
 
   const watcher = createWatcher({
     db,
@@ -131,16 +135,21 @@ const runSync = async (): Promise<void> => {
       onTransition: (transition) => {
         pendingTransitions.push(transition);
       },
+      onLive: (live) => {
+        pendingLive = live;
+      },
     },
   });
 
   const flush = async (): Promise<void> => {
-    if (pendingWorkspaces.size > 0 || pendingSessions.size > 0) {
+    if (pendingWorkspaces.size > 0 || pendingSessions.size > 0 || pendingLive !== null) {
       const workspaces = [...pendingWorkspaces.values()];
       const sessions = [...pendingSessions.values()];
+      const live = pendingLive;
       pendingWorkspaces.clear();
       pendingSessions.clear();
-      await client.putState({ workspaces, sessions });
+      pendingLive = null;
+      await client.putState({ workspaces, sessions, live });
       console.log(`[sync] state: ${workspaces.length} workspaces, ${sessions.length} sessions`);
     }
     if (pendingMessages.length > 0) {

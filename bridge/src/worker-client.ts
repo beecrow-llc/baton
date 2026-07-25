@@ -7,6 +7,7 @@ import type {
   StatusTransition,
   WorkspaceSummary,
 } from "./types";
+import type { LiveIds } from "./watcher";
 
 const MAX_ATTEMPTS = 3;
 
@@ -56,8 +57,11 @@ export const createWorkerClient = ({
   };
 
   return {
-    putState: (state: { workspaces: WorkspaceSummary[]; sessions: SessionSummary[] }) =>
-      request({ method: "PUT", path: "/api/bridge/state", body: state }),
+    putState: (state: {
+      workspaces: WorkspaceSummary[];
+      sessions: SessionSummary[];
+      live: LiveIds | null;
+    }) => request({ method: "PUT", path: "/api/bridge/state", body: state }),
 
     postMessages: (payload: { messages: ChatMessage[] }) =>
       request({ method: "POST", path: "/api/bridge/messages", body: payload }),
